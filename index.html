@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Space Planner</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f1117;--surface:#191c26;--s2:#1f2330;--border:#2a2f3f;--border2:#353a4d;--accent:#e8c96d;--green:#5ecb8e;--red:#e06060;--blue:#6ba3e8;--text:#e8eaf0;--text2:#9099b0;--text3:#5a6278;--r:10px;--rs:6px;--hdr:54px;}
+/* Box model reset */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+/* Allow body to scroll naturally; no forced overflow:hidden that clips on mobile */
+html{height:100%;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:14px;
+  display:flex;flex-direction:column;
+  min-height:100%;
+  overflow-x:hidden; /* prevent horizontal scroll on any screen */
+}
+/* HEADER */
+.hdr{
+  height:var(--hdr);
+  border-bottom:1px solid var(--border);
+  padding:0 20px;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:12px;
+  background:rgba(25,28,38,.97);
+  position:sticky;top:0;z-index:100;
+  flex-shrink:0;
+  width:100%;
+  overflow:hidden;
+}
+.logo{
+  width:30px;height:30px;flex-shrink:0;
+  border:2px solid var(--accent);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'DM Mono',monospace;font-size:9px;font-weight:500;color:var(--accent);
+}
+.hdr h1{
+  font-family:'Fraunces',serif;font-size:16px;font-weight:600;
+  color:var(--text);white-space:nowrap;
+  line-height:var(--hdr);  /* force text baseline to header height so it centres */
+  display:block;
+}
+.hdr h1 span{color:var(--accent);}
+.hdr-btns{
+  margin-left:auto;
+  display:flex;gap:8px;align-items:center;
+  flex-shrink:0;
+}
+.hbtn{font-size:10px;font-family:'DM Mono',monospace;padding:5px 12px;border-radius:5px;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.hbtn-red{background:rgba(224,96,96,.1);border:1px solid rgba(224,96,96,.3);color:var(--red);}
+.hbtn-red:hover{background:rgba(224,96,96,.22);}
+/* MAIN GRID — desktop: sidebar + canvas; mobile: single column */
+.main{
+  display:grid;
+  grid-template-columns:420px 1fr;
+  flex:1;
+  min-height:0;
+}
+/* PANELS */
+.left-panel{
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  /* desktop: full viewport height minus header */
+  max-height:calc(100vh - var(--hdr));
+}
+.right-panel{
+  overflow-y:auto;
+  padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  max-height:calc(100vh - var(--hdr));
+}
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;flex-shrink:0;}
+.ch{padding:9px 13px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--s2);}
+.ch .icon{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-size:11px;flex-shrink:0;}
+.ig{background:rgba(232,201,109,.15);color:var(--accent);}
+.ib{background:rgba(107,163,232,.15);color:var(--blue);}
+.iv{background:rgba(94,203,142,.15);color:var(--green);}
+.ch h2{font-size:12px;font-weight:600;letter-spacing:.3px;color:var(--text);}
+.cbadge{margin-left:auto;font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:10px;white-space:nowrap;}
+.cb{padding:13px;}
+/* FORM */
+.lbl{font-size:10px;font-weight:600;letter-spacing:.6px;color:var(--text2);text-transform:uppercase;margin-bottom:4px;display:block;}
+.inp{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);color:var(--text);font-family:'DM Mono',monospace;font-size:12px;padding:6px 8px;width:100%;outline:none;transition:border-color .2s;}
+.inp:focus{border-color:var(--accent);}
+.inp::placeholder{color:var(--text3);}
+select.inp{cursor:pointer;}
+select.inp option{background:var(--s2);}
+.iunit{position:relative;}
+.iunit .ul{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);pointer-events:none;}
+.iunit .inp{padding-right:28px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.mt8{margin-top:8px;}
+.mt4{margin-top:4px;}
+/* CHECKBOXES */
+.cbg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;}
+.cbp{display:flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;font-size:10px;color:var(--text2);transition:all .15s;user-select:none;background:var(--bg);}
+.cbp input[type=checkbox]{width:10px;height:10px;accent-color:var(--accent);cursor:pointer;}
+.cbp:has(input:checked){border-color:var(--accent);color:var(--accent);background:rgba(232,201,109,.07);}
+/* WALL & PARTITION ROWS */
+.wall-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px;margin-bottom:8px;}
+.wall-row:last-of-type{margin-bottom:0;}
+.wrh{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.wlbl{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;color:var(--text2);background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:2px 7px;}
+.wlbl.gate-side{color:var(--blue);border-color:rgba(107,163,232,.4);background:rgba(107,163,232,.08);}
+.wdesc{font-size:10px;color:var(--text3);flex:1;}
+.gate-note{font-size:10px;color:var(--blue);background:rgba(107,163,232,.07);border:1px solid rgba(107,163,232,.2);border-radius:4px;padding:4px 8px;margin-top:6px;}
+.part-row{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:10px;margin-bottom:8px;}
+.part-row:last-of-type{margin-bottom:0;}
+.prh{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.pid{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);background:rgba(232,201,109,.08);border:1px solid rgba(232,201,109,.2);border-radius:4px;padding:2px 7px;outline:none;cursor:text;min-width:36px;}
+.pid:focus{border-color:var(--accent);}
+.btn-rm{margin-left:auto;background:none;border:1px solid var(--border);color:var(--text3);border-radius:4px;padding:2px 8px;font-size:10px;cursor:pointer;transition:all .15s;font-family:'DM Mono',monospace;}
+.btn-rm:hover{border-color:var(--red);color:var(--red);background:rgba(224,96,96,.08);}
+.btn-add{width:100%;background:var(--bg);border:1px dashed var(--border2);color:var(--text2);border-radius:var(--rs);padding:7px;font-size:11px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;margin-top:8px;font-family:'DM Sans',sans-serif;}
+.btn-add:hover{border-color:var(--accent);color:var(--accent);background:rgba(232,201,109,.04);}
+.cust-panel{margin-top:8px;padding:9px;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);}
+/* RESULTS */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.ri{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:11px;text-align:center;}
+.ri .rl{font-size:9px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-bottom:5px;}
+.ri .rv{font-family:'Fraunces',serif;font-size:19px;font-weight:600;color:var(--text);line-height:1;}
+.ri .ru{font-family:'DM Mono',monospace;font-size:9px;color:var(--text3);margin-top:3px;}
+.ri.acc{border-color:rgba(232,201,109,.3);background:rgba(232,201,109,.05);}
+.ri.acc .rv{color:var(--accent);}
+.ri.grn{border-color:rgba(94,203,142,.25);background:rgba(94,203,142,.04);}
+.ri.grn .rv{color:var(--green);}
+/* TABLE */
+.rtbl{width:100%;border-collapse:collapse;font-size:11px;}
+.rtbl th{font-family:'DM Mono',monospace;font-size:9px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);padding:7px 10px;border-bottom:1px solid var(--border);text-align:left;}
+.rtbl td{padding:7px 10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.rtbl tr:last-child td{border-bottom:none;}
+.rtbl tr:hover td{background:rgba(255,255,255,.015);}
+.rname{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);background:rgba(232,201,109,.08);border:1px solid rgba(232,201,109,.2);padding:2px 6px;border-radius:4px;display:inline-block;}
+.dcell{font-family:'DM Mono',monospace;font-size:11px;color:var(--text);}
+.acell{font-family:'DM Mono',monospace;font-size:11px;color:var(--green);font-weight:500;}
+/* CANVAS CONTAINER */
+.canvas-outer{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);overflow:hidden;flex-shrink:0;
+  width:100%; /* always fill parent column */
+}
+.canvas-controls{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 12px;
+  border-bottom:1px solid var(--border);background:var(--s2);
+  flex-wrap:wrap;     /* controls wrap on narrow screens */
+}
+.btn-ctrl{background:var(--bg);border:1px solid var(--border);color:var(--text2);border-radius:5px;padding:4px 10px;font-size:10px;cursor:pointer;transition:all .15s;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.btn-ctrl:hover{border-color:var(--accent);color:var(--accent);}
+.btn-ctrl.dl{background:rgba(94,203,142,.1);border-color:rgba(94,203,142,.3);color:var(--green);}
+.btn-ctrl.dl:hover{background:rgba(94,203,142,.2);}
+.zoom-val{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);padding:0 4px;min-width:38px;text-align:center;}
+/* Canvas scroll: overflows when zoom > 1, fits snugly at zoom = 1 */
+.canvas-scroll{
+  overflow:auto;
+  background:#080b10;
+  width:100%;
+  display:block;
+  line-height:0;
+}
+/* Canvas: block so no inline gap; explicit pixel size set by JS only */
+#planCanvas{
+  display:block;
+  cursor:crosshair;
+  /* NO width/height here — JS owns these completely via canvas.style.width/height */
+}
+.canvas-legend{display:flex;gap:14px;flex-wrap:wrap;padding:7px 12px;border-top:1px solid var(--border);background:var(--s2);}
+.li{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2);}
+.ld{width:12px;height:4px;border-radius:2px;}
+/* TOOLTIP */
+#tt{position:fixed;background:rgba(15,17,23,.97);border:1px solid var(--border2);border-radius:6px;padding:7px 11px;font-family:'DM Mono',monospace;font-size:11px;color:var(--text);pointer-events:none;z-index:999;white-space:nowrap;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5);}
+#tt .tt-t{font-size:9px;color:var(--text3);margin-bottom:3px;}
+#tt .tt-v{color:var(--accent);}
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:500;align-items:center;justify-content:center;}
+.modal-ov.open{display:flex;}
+.modal-box{background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:min(720px,95vw);max-height:88vh;overflow-y:auto;padding:22px;position:relative;}
+.modal-box h3{font-family:'Fraunces',serif;font-size:17px;color:var(--accent);margin-bottom:14px;}
+.modal-close{position:absolute;top:12px;right:12px;background:none;border:1px solid var(--border);color:var(--text3);border-radius:5px;width:26px;height:26px;cursor:pointer;font-size:13px;display:grid;place-items:center;}
+.modal-close:hover{color:var(--red);border-color:var(--red);}
+.cs{background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:11px;margin-bottom:9px;}
+.cs-t{font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:7px;}
+.cs-l{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px;font-family:'DM Mono',monospace;}
+.cs-l:last-child{border-bottom:none;}
+.cs-l .k{color:var(--text2);flex:1;}
+.cs-l .v{color:var(--accent);text-align:right;flex-shrink:0;}
+.cs-l .v.g{color:var(--green);}
+.cs-l .v.r{color:var(--red);}
+/* MISC */
+.info-note{font-size:10px;color:var(--text3);margin-top:6px;padding:5px 9px;background:rgba(107,163,232,.05);border-left:2px solid rgba(107,163,232,.3);border-radius:0 4px 4px 0;}
+.empty-state{text-align:center;padding:14px;color:var(--text3);font-size:11px;font-style:italic;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;}
+/* ── RESPONSIVE ──────────────────────────────────────────────────
+   ≤ 860px: stack panels vertically, full width, no horizontal scroll */
+@media(max-width:860px){
+  html,body{overflow-x:hidden;}
+  .main{
+    grid-template-columns:1fr;  /* single column */
+  }
+  .left-panel,.right-panel{
+    max-height:none;           /* let content expand */
+    height:auto;
+    border-right:none;
+  }
+  .left-panel{border-bottom:1px solid var(--border);}
+  .canvas-scroll{overflow-x:auto;}
+  .hdr{padding:8px 12px;}
+  .hdr h1{font-size:14px;}
+}
+</style>
+</head>
+<body>
+<div id="tt"><div class="tt-t" id="ttT"></div><div id="ttB"></div></div>
+<div class="modal-ov" id="bModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">&#10005;</button>
+    <h3>&#8862; Calculation Breakdown</h3>
+    <div id="bContent"></div>
+  </div>
+</div>
+
+<header class="hdr">
+  <div class="logo">HSP</div>
+  <h1>House Space <span>Planner</span></h1>
+  <div class="hdr-btns">
+    <button class="hbtn hbtn-red" onclick="resetApp()">&#8634; Reset</button>
+  </div>
+</header>
+<div class="main">
+  <div class="left-panel">
+    <div class="card">
+      <div class="ch"><div class="icon ig">&#9881;</div><h2>Global Finish Thickness</h2><span class="cbadge">all walls</span></div>
+      <div class="cb">
+        <div class="g2">
+          <div><label class="lbl">Plaster Thickness</label><div class="iunit"><input class="inp" type="number" id="plasterT" value="0.5" min="0" step="0.1"><span class="ul">in</span></div></div>
+          <div><label class="lbl">Tile Thickness</label><div class="iunit"><input class="inp" type="number" id="tileT" value="0.75" min="0" step="0.05"><span class="ul">in</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="icon ib">&#11035;</div><h2>Plot Dimensions &amp; Facing</h2><span class="cbadge">feet</span></div>
+      <div class="cb">
+        <div class="g2 mt4">
+          <div><label class="lbl">Plot Width (ft)</label><div class="iunit"><input class="inp" type="number" id="plotW" value="30" min="1" step="0.5"><span class="ul">ft</span></div></div>
+          <div><label class="lbl">Plot Depth (ft)</label><div class="iunit"><input class="inp" type="number" id="plotD" value="50" min="1" step="0.5"><span class="ul">ft</span></div></div>
+        </div>
+        <div class="mt8">
+          <label class="lbl">Facing Direction (label only &mdash; gate is always Bottom)</label>
+          <select class="inp" id="facingDir">
+            <option value="South">South &mdash; Bottom = SOUTH (FRONT/GATE)</option>
+            <option value="North">North &mdash; Bottom = NORTH (FRONT/GATE)</option>
+            <option value="East">East &mdash; Bottom = EAST (FRONT/GATE)</option>
+            <option value="West">West &mdash; Bottom = WEST (FRONT/GATE)</option>
+          </select>
+          <div class="info-note" id="facingNote">Gate is always on the Bottom edge. Direction changes canvas labels only.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="icon ib">&#9635;</div><h2>Boundary Walls</h2><span class="cbadge">all 4 sides</span></div>
+      <div class="cb" id="bwContainer"></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="icon iv">&#8661;</div><h2>Vertical Partitions</h2><span class="cbadge">split width L&#8594;R</span></div>
+      <div class="cb">
+        <div id="vParts"></div>
+        <button class="btn-add" onclick="addPart('v')"><span style="font-size:15px;line-height:1">+</span> Add Vertical Wall</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="icon iv">&#8660;</div><h2>Horizontal Partitions</h2><span class="cbadge">split depth T&#8594;B</span></div>
+      <div class="cb">
+        <div id="hParts"></div>
+        <button class="btn-add" onclick="addPart('h')"><span style="font-size:15px;line-height:1">+</span> Add Horizontal Wall</button>
+      </div>
+    </div>
+  </div>
+  <div class="right-panel">
+    <div class="card">
+      <div class="ch"><div class="icon ig">&#9672;</div><h2>Calculation Summary</h2></div>
+      <div class="cb">
+        <div class="rgrid">
+          <div class="ri"><div class="rl">Plot Area (Gross)</div><div class="rv" id="rPlot">0</div><div class="ru">sq ft</div></div>
+          <div class="ri"><div class="rl">Wall Area Lost</div><div class="rv" id="rLost">0</div><div class="ru">sq ft</div></div>
+          <div class="ri grn"><div class="rl">Internal Width</div><div class="rv" id="rIntW">&#8212;</div><div class="ru" id="rIntWdec"></div></div>
+          <div class="ri grn"><div class="rl">Internal Depth</div><div class="rv" id="rIntD">&#8212;</div><div class="ru" id="rIntDdec"></div></div>
+          <div class="ri acc" style="grid-column:1/-1"><div class="rl">Total Usable Open Area</div><div class="rv" id="rOpen">0</div><div class="ru">sq ft &mdash; all walls &amp; partitions deducted</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-outer">
+      <div class="canvas-controls">
+        <button class="btn-ctrl" onclick="adjZoom(-0.15)">&#8722; Out</button>
+        <span class="zoom-val" id="zoomLbl">100%</span>
+        <button class="btn-ctrl" onclick="adjZoom(+0.15)">+ In</button>
+        <button class="btn-ctrl" onclick="adjZoom(0,'reset')">&#8635; Fit</button>
+        <button class="btn-ctrl dl" onclick="dlCanvas()">&#8595; Download PNG</button>
+        <button class="btn-ctrl" onclick="openModal()" style="background:rgba(107,163,232,.1);border-color:rgba(107,163,232,.3);color:var(--blue);">&#8862; Breakdown</button>
+      </div>
+      <div class="canvas-scroll" id="canvasScroll"><canvas id="planCanvas"></canvas></div>
+      <div class="canvas-legend">
+        <div class="li"><div class="ld" style="background:#1e3461;height:8px"></div>Boundary Wall</div>
+        <div class="li"><div class="ld" style="background:#3a6e55"></div>Vertical Partition</div>
+        <div class="li"><div class="ld" style="background:#7a6530"></div>Horizontal Partition</div>
+        <div class="li"><div class="ld" style="background:rgba(255,255,255,.05);border:1px solid #353a4d"></div>Open Space</div>
+        <div class="li" style="margin-left:auto;font-family:'DM Mono',monospace;font-size:9px;color:var(--text3)">Hover walls for details</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="icon iv">&#8862;</div><h2>Block Breakdown</h2><span class="cbadge">exact dims</span></div>
+      <div id="blockTable"><div class="empty-state">Add partitions to see block breakdown</div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+<script>
+/* ============================================================
+   HOUSE SPACE PLANNER v4
+   Fixed-axis model: Width=X always, Depth=Y always, Gate=Bottom always.
+   Facing Direction = cosmetic canvas labels only (no math change).
+   Chain partitioning: each custom wall's clear distance is measured
+   from the immediately preceding wall's trailing face.
+============================================================ */
+
+// ── Precision helpers ──────────────────────────────────────────
+const inToFt = i => i / 12;
+const dp     = (v, d) => parseFloat(v.toFixed(d));
+
+/**
+ * fmtFtIn(totalFeet) — exact fractional-inch display.
+ * Uses 2^16 fixed-denominator arithmetic to eliminate float drift.
+ * 26.375 ft -> "26' 4.5"  |  14.1875 ft -> "14' 2.25"  |  30 ft -> "30'"
+ */
+function fmtFtIn(ftVal) {
+  if (!isFinite(ftVal) || ftVal < 0) return "0'";
+  const DENOM   = 65536;
+  const totalQ  = Math.round(ftVal * 12 * DENOM);
+  const feetQ   = Math.floor(totalQ / (12 * DENOM));
+  const remQ    = totalQ - feetQ * 12 * DENOM;
+  const inchDec = remQ / DENOM;
+  if (inchDec < 1e-9) return feetQ + "'";
+  return feetQ + "' " + parseFloat(inchDec.toFixed(6)) + '"';
+}
+
+const fmtDec = v => dp(v, 4) + ' ft';
+
+// ── Application state ──────────────────────────────────────────
+let S = {
+  plasterIn: 0.5,
+  tileIn:    0.75,
+  plotW:     30,       // feet, always horizontal
+  plotD:     50,       // feet, always vertical
+  facing:    'South',  // cosmetic only
+
+  walls: {
+    Top:    { baseIn: 9, sp:false, bp:false, st:false, bt:false },
+    Bottom: { baseIn: 9, sp:false, bp:false, st:false, bt:false },
+    Left:   { baseIn: 9, sp:false, bp:false, st:false, bt:false },
+    Right:  { baseIn: 9, sp:false, bp:false, st:false, bt:false },
+  },
+
+  // Each partition: { uid, label, baseIn, sp,bp,st,bt, cust, dist, dunit }
+  // cust=true → dist/dunit = clear gap from previous wall's trailing face
+  verticals:   [],
+  horizontals: [],
+};
+
+let _vC = 0, _hC = 0, zoomScale = 1.0, hitRegions = [];
+
+// ── Wall thickness helpers ──────────────────────────────────────
+function effFt(wall) {
+  const pm = wall.bp ? 2 : wall.sp ? 1 : 0;
+  const tm = wall.bt ? 2 : wall.st ? 1 : 0;
+  return inToFt(wall.baseIn + S.plasterIn * pm + S.tileIn * tm);
+}
+function effInches(wall) {
+  const pm = wall.bp ? 2 : wall.sp ? 1 : 0;
+  const tm = wall.bt ? 2 : wall.st ? 1 : 0;
+  return wall.baseIn + S.plasterIn * pm + S.tileIn * tm;
+}
+
+// ── Direction label maps ───────────────────────────────────────
+const DLBL = {
+  South: { Bottom:'SOUTH (FRONT/GATE)', Top:'NORTH (REAR)', Left:'EAST (RIGHT)', Right:'WEST (LEFT)' },
+  North: { Bottom:'NORTH (FRONT/GATE)', Top:'SOUTH (REAR)', Left:'WEST (RIGHT)', Right:'EAST (LEFT)' },
+  East:  { Bottom:'EAST (FRONT/GATE)',  Top:'WEST (REAR)',  Left:'NORTH (RIGHT)',Right:'SOUTH (LEFT)' },
+  West:  { Bottom:'WEST (FRONT/GATE)',  Top:'EAST (REAR)',  Left:'SOUTH (RIGHT)',Right:'NORTH (LEFT)' },
+};
+
+// ── Chain partition position engine ───────────────────────────
+/**
+ * resolvePartitions(arr, spanFt)
+ *
+ * Processes partitions in order (left-to-right for V, top-to-bottom for H).
+ *
+ * CHAIN RULE FOR CUSTOM WALLS:
+ *   The user's 'dist' value is the CLEAR OPEN SPACE between the immediately
+ *   preceding wall's trailing face and this wall's leading edge.
+ *   "Trailing face" of wall N = pos[N] + effFt[N].
+ *   For wall #1, the preceding "trailing face" is 0 (the boundary inner face).
+ *
+ *   So:  wall.pos = chainCursor + clearDist
+ *        chainCursor advances to wall.pos + wall.effFt after each custom wall.
+ *
+ * AUTO WALL RULE:
+ *   Auto walls are assigned after all custom walls are positioned.
+ *   The span is divided into gaps by the custom wall anchors.
+ *   Within each gap, auto walls are equally spaced.
+ *
+ * Returns sorted array of { label, effFt, effInches, pos }.
+ */
+function resolvePartitions(arr, spanFt) {
+  if (!arr.length) return [];
+
+  const items = arr.map(p => ({
+    label:     p.label,
+    effFt:     effFt(p),
+    effInches: effInches(p),
+    cust:      p.cust,
+    clearFt:   p.dunit === 'Inches' ? inToFt(p.dist) : p.dist,
+    pos:       null,
+  }));
+
+  // Pass 1: assign positions to custom walls using chain rule
+  let chainCursor = 0; // trailing face of the most recent custom wall (or span start)
+  items.forEach(w => {
+    if (!w.cust) return;
+    const lead = chainCursor + w.clearFt;
+    w.pos = Math.max(0, Math.min(lead, spanFt - w.effFt));
+    chainCursor = w.pos + w.effFt;
+  });
+
+  // Pass 2: fill auto walls in gaps between custom wall anchors
+  // Walk items sequentially; collect runs of auto walls between gap anchors.
+  const flushAutoRun = (run, gapStart, gapEnd) => {
+    if (!run.length) return;
+    const totalAutoThk = run.reduce((s, w) => s + w.effFt, 0);
+    const openAvail    = gapEnd - gapStart - totalAutoThk;
+    const seg          = openAvail / (run.length + 1);
+    let cur            = gapStart;
+    run.forEach(w => {
+      w.pos = cur + seg;
+      cur   = w.pos + w.effFt;
+    });
+  };
+
+  let autoRun   = [];
+  let gapStart  = 0;
+
+  items.forEach(w => {
+    if (!w.cust) {
+      autoRun.push(w);
+    } else {
+      flushAutoRun(autoRun, gapStart, w.pos);
+      autoRun  = [];
+      gapStart = w.pos + w.effFt;
+    }
+  });
+  flushAutoRun(autoRun, gapStart, spanFt);
+
+  return items.filter(w => w.pos !== null).sort((a, b) => a.pos - b.pos);
+}
+
+/**
+ * buildSegs(sorted, spanFt)
+ * Build open clear-air segments between resolved walls.
+ * open = exact clear distance between adjacent inner faces.
+ * foot = open + adjacent half-wall thicknesses (centre-to-centre).
+ */
+function buildSegs(sorted, spanFt) {
+  if (!sorted.length) return [{ open: spanFt, foot: spanFt }];
+  const segs = [];
+  let cur = 0;
+  for (let i = 0; i <= sorted.length; i++) {
+    const segEnd  = i < sorted.length ? sorted[i].pos : spanFt;
+    const openLen = segEnd - cur;
+    const lHalf   = i > 0             ? sorted[i-1].effFt / 2 : 0;
+    const rHalf   = i < sorted.length ? sorted[i].effFt   / 2 : 0;
+    segs.push({ open: Math.max(0, openLen), foot: Math.max(0, openLen + lHalf + rHalf) });
+    if (i < sorted.length) cur = sorted[i].pos + sorted[i].effFt;
+  }
+  return segs;
+}
+
+// ── Core calculation ──────────────────────────────────────────
+function calcAll() {
+  const { plotW, plotD } = S;
+  const bw = {};
+  for (const side of ['Top','Bottom','Left','Right']) {
+    bw[side] = { effFt: effFt(S.walls[side]), effInches: effInches(S.walls[side]) };
+  }
+  const intW = plotW - bw.Left.effFt - bw.Right.effFt;
+  const intD = plotD - bw.Top.effFt  - bw.Bottom.effFt;
+
+  const vResolved = resolvePartitions(S.verticals,   intW);
+  const hResolved = resolvePartitions(S.horizontals, intD);
+  const colSegs   = buildSegs(vResolved, intW);
+  const rowSegs   = buildSegs(hResolved, intD);
+
+  const rooms = [];
+  for (let r = 0; r < rowSegs.length; r++) {
+    for (let c = 0; c < colSegs.length; c++) {
+      const oW = colSegs[c].open, oD = rowSegs[r].open;
+      rooms.push({
+        label:    String.fromCharCode(65 + r) + (c + 1),
+        openW: oW, openD: oD, openArea: dp(oW * oD, 6),
+        footW: colSegs[c].foot, footD: rowSegs[r].foot,
+        footArea: dp(colSegs[c].foot * rowSegs[r].foot, 6),
+      });
+    }
+  }
+
+  const plotArea  = plotW * plotD;
+  const totalOpen = rooms.reduce((s, rm) => s + rm.openArea, 0);
+  const wallLost  = plotArea - totalOpen;
+  return { bw, intW, intD, vResolved, hResolved, colSegs, rowSegs, rooms, plotArea, totalOpen, wallLost };
+}
+
+// ── Master update ──────────────────────────────────────────────
+function updateApp() {
+  const C = calcAll();
+  window._C = C;
+
+  document.getElementById('rPlot').textContent    = dp(C.plotArea, 4);
+  document.getElementById('rLost').textContent    = dp(C.wallLost, 4);
+  document.getElementById('rIntW').textContent    = fmtFtIn(C.intW);
+  document.getElementById('rIntD').textContent    = fmtFtIn(C.intD);
+  document.getElementById('rIntWdec').textContent = fmtDec(C.intW) + ' horizontal clear';
+  document.getElementById('rIntDdec').textContent = fmtDec(C.intD) + ' vertical clear';
+  document.getElementById('rOpen').textContent    = dp(C.totalOpen, 4);
+
+  const lbl = DLBL[S.facing];
+  document.getElementById('facingNote').textContent =
+    'Gate always on Bottom edge. Labels: Bottom="' + lbl.Bottom +
+    '", Top="' + lbl.Top + '", Left="' + lbl.Left + '", Right="' + lbl.Right + '".';
+
+  renderBlockTable(C);
+  drawCanvas(C);
+}
+
+// ── Block table ────────────────────────────────────────────────
+function renderBlockTable(C) {
+  const el = document.getElementById('blockTable');
+  if (C.rooms.length <= 1 && !S.verticals.length && !S.horizontals.length) {
+    el.innerHTML = '<div class="empty-state">Add partitions to see block breakdown</div>';
+    return;
+  }
+  let h = '<table class="rtbl"><thead><tr>' +
+    '<th>Block</th><th>Clear Space (W x D)</th><th>Footprint (W x D)</th><th>Clear Area</th><th>Footprint Area</th>' +
+    '</tr></thead><tbody>';
+  for (const rm of C.rooms) {
+    h += '<tr><td><span class="rname">' + rm.label + '</span></td>' +
+      '<td class="dcell">' + fmtFtIn(rm.openW) + ' x ' + fmtFtIn(rm.openD) + '</td>' +
+      '<td class="dcell" style="color:var(--text3)">' + fmtFtIn(rm.footW) + ' x ' + fmtFtIn(rm.footD) + '</td>' +
+      '<td class="acell">' + dp(rm.openArea, 4) + ' ft\u00b2</td>' +
+      '<td class="acell" style="color:var(--text2)">' + dp(rm.footArea, 4) + ' ft\u00b2</td></tr>';
+  }
+  h += '<tr style="border-top:2px solid var(--border2)">' +
+    '<td colspan="3" style="text-align:right;color:var(--text3);font-size:10px;padding:9px 10px;font-family:\'DM Mono\',monospace">TOTAL CLEAR AREA</td>' +
+    '<td class="acell" style="font-size:13px">' + dp(C.totalOpen, 4) + ' ft\u00b2</td><td></td></tr>' +
+    '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ── Canvas drawing ──────────────────────────────────────────────
+//
+// WIDTH MEASUREMENT STRATEGY:
+//   getBoundingClientRect().width is the only method guaranteed to return
+//   the element's true rendered CSS width after layout — including on initial
+//   paint, after CSS Grid column assignment, and on HiDPI displays.
+//   offsetWidth and clientWidth can both return 0 or stale values when called
+//   synchronously during the first JS execution before the browser has resolved
+//   the grid track sizes.
+//
+function drawCanvas(C) {
+  const canvas = document.getElementById('planCanvas');
+  const scroll = document.getElementById('canvasScroll');
+  const dpr    = window.devicePixelRatio || 1;
+
+  // getBoundingClientRect always reflects the post-layout rendered size.
+  // Fall back to a minimum of 200px to guard against hidden/zero-width containers.
+  const rect     = scroll.getBoundingClientRect();
+  const naturalW = Math.max(rect.width - 2, 200);
+  const ratio    = S.plotD / S.plotW;
+  // Cap height at 78vh so the plan never extends off-screen vertically
+  const maxH     = Math.max(300, window.innerHeight * 0.78);
+  let natW, natH;
+  if (naturalW * ratio <= maxH) { natW = naturalW; natH = naturalW * ratio; }
+  else                          { natH = maxH;     natW = maxH / ratio;     }
+
+  // Apply zoom to logical canvas dimensions
+  const logicW = Math.round(natW * zoomScale);
+  const logicH = Math.round(natH * zoomScale);
+
+  // Set physical pixels (crisp on HiDPI displays)
+  canvas.width  = logicW * dpr;
+  canvas.height = logicH * dpr;
+  // CSS size drives scroll container overflow
+  canvas.style.width  = logicW + 'px';
+  canvas.style.height = logicH + 'px';
+
+  const ctx = canvas.getContext('2d');
+  // Full reset of transform before every draw — prevents jitter/warp on repeated calls
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // Explicit clear to avoid ghost pixels from previous frame
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Scale once for DPR; all coordinates below are in logical pixels
+  ctx.scale(dpr, dpr);
+
+  const W = logicW;
+  const H = logicH;
+  // PAD scales with zoom so labels always have room
+  const PAD = Math.max(52, Math.min(72, W * 0.085));
+  const sX  = (W - PAD * 2) / S.plotW;
+  const sY  = (H - PAD * 2) / S.plotD;
+  const toX = ft => PAD + ft * sX;
+  const toY = ft => PAD + ft * sY;
+
+  hitRegions = [];
+
+  // Background
+  ctx.fillStyle = '#080b10';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grid 5ft
+  ctx.strokeStyle = 'rgba(255,255,255,.025)';
+  ctx.lineWidth   = 0.5;
+  const gX = Math.max(1, 5 * sX), gY = Math.max(1, 5 * sY);
+  for (let x = PAD; x <= W - PAD + 0.5; x += gX) { ctx.beginPath(); ctx.moveTo(x, PAD); ctx.lineTo(x, H - PAD); ctx.stroke(); }
+  for (let y = PAD; y <= H - PAD + 0.5; y += gY) { ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); }
+
+  // Plot outline
+  ctx.strokeStyle = 'rgba(255,255,255,.07)';
+  ctx.lineWidth   = 0.5;
+  ctx.strokeRect(toX(0), toY(0), S.plotW * sX, S.plotD * sY);
+
+  // ── BOUNDARY WALLS ──────────────────────────────────────────
+  const bwRects = [
+    { side:'Top',    rx:toX(0),                            ry:toY(0),                              rw:S.plotW*sX,          rh:C.bw.Top.effFt*sY    },
+    { side:'Bottom', rx:toX(0),                            ry:toY(S.plotD)-C.bw.Bottom.effFt*sY,   rw:S.plotW*sX,          rh:C.bw.Bottom.effFt*sY },
+    { side:'Left',   rx:toX(0),                            ry:toY(0),                              rw:C.bw.Left.effFt*sX,  rh:S.plotD*sY           },
+    { side:'Right',  rx:toX(S.plotW)-C.bw.Right.effFt*sX, ry:toY(0),                              rw:C.bw.Right.effFt*sX, rh:S.plotD*sY           },
+  ];
+
+  for (const b of bwRects) {
+    const isGate  = (b.side === 'Bottom');
+    const thick   = C.bw[b.side].effFt;
+    const thkInch = dp(C.bw[b.side].effInches, 2);
+
+    if (thick < 0.0001) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = isGate ? 'rgba(107,163,232,.7)' : 'rgba(255,255,255,.15)';
+      ctx.lineWidth   = 1.5;
+      ctx.beginPath();
+      if (b.side === 'Top')    { ctx.moveTo(b.rx, b.ry);       ctx.lineTo(b.rx+b.rw, b.ry);       }
+      if (b.side === 'Bottom') { ctx.moveTo(b.rx, b.ry+b.rh);  ctx.lineTo(b.rx+b.rw, b.ry+b.rh);  }
+      if (b.side === 'Left')   { ctx.moveTo(b.rx, b.ry);       ctx.lineTo(b.rx, b.ry+b.rh);        }
+      if (b.side === 'Right')  { ctx.moveTo(b.rx+b.rw, b.ry);  ctx.lineTo(b.rx+b.rw, b.ry+b.rh);  }
+      ctx.stroke(); ctx.restore();
+    } else {
+      ctx.fillStyle   = isGate ? 'rgba(107,163,232,.2)' : '#1e3461';
+      ctx.fillRect(b.rx, b.ry, b.rw, b.rh);
+      ctx.strokeStyle = isGate ? 'rgba(107,163,232,.55)' : 'rgba(107,163,232,.3)';
+      ctx.lineWidth   = 0.5;
+      ctx.strokeRect(b.rx, b.ry, b.rw, b.rh);
+
+      // Effective thickness label on the wall body
+      const wBodyW = b.rw, wBodyH = b.rh;
+      const thkLabel = thkInch + '"';
+      const maxFit   = Math.min(wBodyW, wBodyH);
+      const thkFs    = Math.max(7, Math.min(10, maxFit * 0.45));
+      if (wBodyW >= 12 && wBodyH >= 12) {
+        ctx.save();
+        ctx.fillStyle    = 'rgba(200,220,255,.75)';
+        ctx.font         = 'bold ' + thkFs + "px 'DM Mono',monospace";
+        ctx.textAlign    = 'center';
+        ctx.textBaseline = 'middle';
+        if ((b.side === 'Left' || b.side === 'Right') && wBodyH > 30) {
+          ctx.translate(b.rx + wBodyW/2, b.ry + wBodyH/2);
+          ctx.rotate(-Math.PI/2);
+          ctx.fillText(thkLabel, 0, 0);
+        } else {
+          ctx.fillText(thkLabel, b.rx + wBodyW/2, b.ry + wBodyH/2);
+        }
+        ctx.restore();
+      }
+    }
+
+    hitRegions.push({
+      x: b.rx, y: b.ry, w: b.rw, h: b.rh,
+      tip: b.side + ' Boundary Wall' + (isGate ? ' \u2756 GATE' : ''),
+      sub: 'Base: ' + S.walls[b.side].baseIn + '" | Eff: ' + fmtFtIn(C.bw[b.side].effFt) + ' (' + thkInch + '")',
+    });
+  }
+
+  // ── DIRECTION LABELS + DIMENSION LABELS ─────────────────────
+  const lbl    = DLBL[S.facing];
+  const dirFs  = Math.max(9, Math.min(12, W / 58));
+  const dimFs  = Math.max(8, Math.min(10, W / 72));
+  const rowGap = dirFs * 1.6;
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+  // Top edge
+  ctx.font      = 'bold ' + dirFs + "px 'DM Sans',sans-serif";
+  ctx.fillStyle = 'rgba(160,170,200,.65)';
+  ctx.fillText('\u25B2 ' + lbl.Top, W/2, PAD/2 - rowGap/2 - 2);
+  ctx.font      = dimFs + "px 'DM Mono',monospace";
+  ctx.fillStyle = 'rgba(160,170,200,.45)';
+  ctx.fillText("Width: " + S.plotW + "'", W/2, PAD/2 + rowGap/2);
+
+  // Bottom edge
+  ctx.font      = 'bold ' + dirFs + "px 'DM Sans',sans-serif";
+  ctx.fillStyle = 'rgba(107,163,232,.9)';
+  ctx.fillText('\u25BC ' + lbl.Bottom, W/2, H - PAD/2 + rowGap/2 + 2);
+  ctx.font      = dimFs + "px 'DM Mono',monospace";
+  ctx.fillStyle = 'rgba(94,203,142,.6)';
+  ctx.fillText('Int.W: ' + fmtFtIn(C.intW), W/2, H - PAD/2 - rowGap/2);
+
+  // Left edge
+  ctx.save();
+  ctx.translate(PAD/2 - rowGap/2 - 2, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.font      = 'bold ' + dirFs + "px 'DM Sans',sans-serif";
+  ctx.fillStyle = 'rgba(160,170,200,.65)';
+  ctx.fillText('\u25C4 ' + lbl.Left, 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(PAD/2 + rowGap/2, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.font      = dimFs + "px 'DM Mono',monospace";
+  ctx.fillStyle = 'rgba(160,170,200,.45)';
+  ctx.fillText("Depth: " + S.plotD + "'", 0, 0);
+  ctx.restore();
+
+  // Right edge
+  ctx.save();
+  ctx.translate(W - PAD/2 + rowGap/2 + 2, H/2);
+  ctx.rotate(Math.PI/2);
+  ctx.font      = 'bold ' + dirFs + "px 'DM Sans',sans-serif";
+  ctx.fillStyle = 'rgba(160,170,200,.65)';
+  ctx.fillText('\u25BA ' + lbl.Right, 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(W - PAD/2 - rowGap/2, H/2);
+  ctx.rotate(Math.PI/2);
+  ctx.font      = dimFs + "px 'DM Mono',monospace";
+  ctx.fillStyle = 'rgba(94,203,142,.6)';
+  ctx.fillText('Int.D: ' + fmtFtIn(C.intD), 0, 0);
+  ctx.restore();
+
+  // ── INTERNAL AREA ─────────────────────────────────────────────
+  const intOriX = toX(C.bw.Left.effFt);
+  const intOriY = toY(C.bw.Top.effFt);
+  const intPxW  = C.intW * sX;
+  const intPxH  = C.intD * sY;
+
+  ctx.fillStyle = 'rgba(255,255,255,.022)';
+  ctx.fillRect(intOriX, intOriY, intPxW, intPxH);
+
+  // ── VERTICAL PARTITIONS ────────────────────────────────────────
+  for (const w of C.vResolved) {
+    const px       = intOriX + w.pos * sX;
+    const pw       = Math.max(2, w.effFt * sX);
+    const thkInch  = dp(w.effInches, 2);
+    ctx.fillStyle   = 'rgba(94,203,142,.42)';
+    ctx.fillRect(px, intOriY, pw, intPxH);
+    ctx.strokeStyle = 'rgba(94,203,142,.55)';
+    ctx.lineWidth   = 0.5;
+    ctx.strokeRect(px, intOriY, pw, intPxH);
+
+    if (intPxH > 20) {
+      ctx.save();
+      ctx.fillStyle    = 'rgba(94,203,142,.9)';
+      ctx.font         = 'bold ' + Math.max(7, Math.min(10, pw * 1.4)) + "px 'DM Mono',monospace";
+      ctx.textAlign    = 'center'; ctx.textBaseline = 'middle';
+      if (pw < 18) {
+        ctx.translate(px + pw/2, intOriY + intPxH * 0.35);
+        ctx.rotate(-Math.PI/2);
+        ctx.fillText(w.label, 0, 0);
+      } else {
+        ctx.fillText(w.label, px + pw/2, intOriY + intPxH * 0.35);
+      }
+      ctx.restore();
+    }
+    if (intPxH > 36 && pw >= 8) {
+      ctx.save();
+      ctx.fillStyle    = 'rgba(180,230,200,.8)';
+      ctx.font         = Math.max(6, Math.min(9, pw * 1.1)) + "px 'DM Mono',monospace";
+      ctx.textAlign    = 'center'; ctx.textBaseline = 'middle';
+      const thkLabel   = thkInch + '"';
+      if (pw < 18) {
+        ctx.translate(px + pw/2, intOriY + intPxH * 0.65);
+        ctx.rotate(-Math.PI/2);
+        ctx.fillText(thkLabel, 0, 0);
+      } else {
+        ctx.fillText(thkLabel, px + pw/2, intOriY + intPxH * 0.65);
+      }
+      ctx.restore();
+    }
+
+    hitRegions.push({ x:px, y:intOriY, w:pw, h:intPxH,
+      tip: 'Vertical: ' + w.label,
+      sub: 'Eff: ' + fmtFtIn(w.effFt) + ' (' + thkInch + '")  |  leading edge: ' + fmtFtIn(w.pos) + ' from left' });
+  }
+
+  // ── HORIZONTAL PARTITIONS ────────────────────────────────────
+  for (const w of C.hResolved) {
+    const py       = intOriY + w.pos * sY;
+    const ph       = Math.max(2, w.effFt * sY);
+    const thkInch  = dp(w.effInches, 2);
+    ctx.fillStyle   = 'rgba(232,201,109,.38)';
+    ctx.fillRect(intOriX, py, intPxW, ph);
+    ctx.strokeStyle = 'rgba(232,201,109,.5)';
+    ctx.lineWidth   = 0.5;
+    ctx.strokeRect(intOriX, py, intPxW, ph);
+
+    if (intPxW > 20) {
+      ctx.fillStyle    = 'rgba(232,201,109,.9)';
+      ctx.font         = 'bold ' + Math.max(7, Math.min(10, ph * 1.4)) + "px 'DM Mono',monospace";
+      ctx.textAlign    = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(w.label, intOriX + intPxW * 0.35, py + ph/2);
+    }
+    if (intPxW > 60 && ph >= 8) {
+      ctx.fillStyle    = 'rgba(245,220,150,.8)';
+      ctx.font         = Math.max(6, Math.min(9, ph * 1.1)) + "px 'DM Mono',monospace";
+      ctx.textAlign    = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(thkInch + '"', intOriX + intPxW * 0.65, py + ph/2);
+    }
+
+    hitRegions.push({ x:intOriX, y:py, w:intPxW, h:ph,
+      tip: 'Horizontal: ' + w.label,
+      sub: 'Eff: ' + fmtFtIn(w.effFt) + ' (' + thkInch + '")  |  leading edge: ' + fmtFtIn(w.pos) + ' from top' });
+  }
+
+  // ── ROOM BLOCK LABELS ─────────────────────────────────────────
+  const colPx = buildPixSegs(C.vResolved, intOriX, sX, intPxW);
+  const rowPx = buildPixSegs(C.hResolved, intOriY, sY, intPxH);
+
+  for (let r = 0; r < rowPx.length; r++) {
+    for (let c = 0; c < colPx.length; c++) {
+      const rm = C.rooms[r * colPx.length + c];
+      if (!rm) continue;
+      const cx = colPx[c].x, cw = colPx[c].w;
+      const cy = rowPx[r].x, ch = rowPx[r].w;
+      if (cw < 4 || ch < 4) continue;
+
+      const hue = (c * 37 + r * 59) % 360;
+      ctx.fillStyle   = 'hsla(' + hue + ',30%,40%,0.09)';
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeStyle = 'rgba(255,255,255,.05)';
+      ctx.lineWidth   = 0.5;
+      ctx.strokeRect(cx, cy, cw, ch);
+
+      const minDim = Math.min(cw, ch);
+      // Font sizes: tuned down from previous values for cleaner multi-room layouts
+      // fs    = primary dimension text (open space W×D)
+      // fsID  = block ID label
+      // fsFoot= footprint and area lines (smallest)
+      const fs     = Math.max(7, Math.min(11, minDim / 9));
+      const fsID   = Math.max(6, Math.min(10, minDim / 11));
+      const fsFoot = Math.max(6, Math.min(9,  minDim / 13));
+      const lx     = cx + cw/2;
+      const ly     = cy + ch/2;
+      const lh     = fs * 1.5;
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+
+      if (ch > fs * 5.5) {
+        ctx.fillStyle = 'rgba(255,255,255,.24)';
+        ctx.font      = 'bold ' + fsID + "px 'DM Sans',sans-serif";
+        ctx.fillText(rm.label, lx, ly - lh * 2.1);
+      }
+      if (ch > fs * 3) {
+        ctx.fillStyle = 'rgba(232,201,109,.88)';
+        ctx.font      = 'bold ' + fs + "px 'DM Mono',monospace";
+        ctx.fillText(fmtFtIn(rm.openW) + ' \u00D7 ' + fmtFtIn(rm.openD), lx, ly - lh * 0.5);
+      }
+      if (ch > fs * 4.5) {
+        ctx.fillStyle = 'rgba(160,170,200,.45)';
+        ctx.font      = fsFoot + "px 'DM Mono',monospace";
+        ctx.fillText('(' + fmtFtIn(rm.footW) + ' \u00D7 ' + fmtFtIn(rm.footD) + ')', lx, ly + lh * 0.75);
+      }
+      if (ch > fs * 6) {
+        ctx.fillStyle = 'rgba(94,203,142,.82)';
+        ctx.font      = 'bold ' + fsFoot + "px 'DM Mono',monospace";
+        ctx.fillText(dp(rm.openArea, 2) + ' ft\u00b2', lx, ly + lh * 2.0);
+      }
+    }
+  }
+
+  // Partition tick marks
+  ctx.setLineDash([2, 3]); ctx.lineWidth = 0.5;
+  for (const w of C.vResolved) {
+    ctx.strokeStyle = 'rgba(94,203,142,.4)';
+    const px = intOriX + w.pos * sX;
+    ctx.beginPath(); ctx.moveTo(px, intOriY - 7); ctx.lineTo(px, intOriY); ctx.stroke();
+  }
+  for (const w of C.hResolved) {
+    ctx.strokeStyle = 'rgba(232,201,109,.4)';
+    const py = intOriY + w.pos * sY;
+    ctx.beginPath(); ctx.moveTo(intOriX - 7, py); ctx.lineTo(intOriX, py); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+
+// Build pixel start/width array for open segments
+function buildPixSegs(sortedWalls, originPx, scale, totalPx) {
+  const res = [];
+  let cur   = originPx;
+  for (let i = 0; i <= sortedWalls.length; i++) {
+    const openW = i < sortedWalls.length
+      ? sortedWalls[i].pos * scale - (cur - originPx)
+      : (originPx + totalPx) - cur;
+    res.push({ x: cur, w: Math.max(0, openW) });
+    if (i < sortedWalls.length) cur += openW + sortedWalls[i].effFt * scale;
+  }
+  return res;
+}
+
+// ── Canvas tooltip ─────────────────────────────────────────────
+const _canvas = document.getElementById('planCanvas');
+const _tt     = document.getElementById('tt');
+_canvas.addEventListener('mousemove', e => {
+  const rect = _canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (_canvas.width  / (window.devicePixelRatio || 1)) / rect.width;
+  const my = (e.clientY - rect.top)  * (_canvas.height / (window.devicePixelRatio || 1)) / rect.height;
+  const hit = hitRegions.find(r => mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h);
+  if (hit) {
+    document.getElementById('ttT').textContent = hit.tip;
+    document.getElementById('ttB').innerHTML   = '<span class="tt-v">' + hit.sub + '</span>';
+    _tt.style.display = 'block';
+    _tt.style.left    = (e.clientX + 14) + 'px';
+    _tt.style.top     = (e.clientY - 8)  + 'px';
+  } else { _tt.style.display = 'none'; }
+});
+_canvas.addEventListener('mouseleave', () => { _tt.style.display = 'none'; });
+
+// ── Zoom ───────────────────────────────────────────────────────
+function adjZoom(delta, mode) {
+  zoomScale = mode === 'reset' ? 1.0 : parseFloat(Math.max(0.3, Math.min(4.0, zoomScale + delta)).toFixed(2));
+  document.getElementById('zoomLbl').textContent = Math.round(zoomScale * 100) + '%';
+  updateApp();
+}
+
+// ── Download ───────────────────────────────────────────────────
+function dlCanvas() {
+  const a = document.createElement('a');
+  a.download = 'house-floor-plan.png';
+  a.href     = document.getElementById('planCanvas').toDataURL('image/png');
+  a.click();
+}
+
+// ── Boundary wall renderer ─────────────────────────────────────
+function renderBWalls() {
+  const cont = document.getElementById('bwContainer');
+  cont.innerHTML = '';
+  const lbl = DLBL[S.facing];
+  const sideDesc = {
+    Top:    'Top edge \u2014 deducts from Depth   [' + lbl.Top + ']',
+    Bottom: 'Bottom edge \u2014 deducts from Depth [' + lbl.Bottom + '] GATE',
+    Left:   'Left edge \u2014 deducts from Width   [' + lbl.Left + ']',
+    Right:  'Right edge \u2014 deducts from Width  [' + lbl.Right + ']',
+  };
+
+  for (const side of ['Top','Bottom','Left','Right']) {
+    const w      = S.walls[side];
+    const isGate = (side === 'Bottom');
+    const id     = 'bw_' + side;
+    const div    = document.createElement('div');
+    div.className = 'wall-row';
+    div.innerHTML =
+      '<div class="wrh">' +
+        '<span class="wlbl' + (isGate ? ' gate-side' : '') + '">' + side + (isGate ? ' GATE' : '') + '</span>' +
+        '<span class="wdesc">' + sideDesc[side] + '</span>' +
+      '</div>' +
+      '<div><label class="lbl">Base Thickness' + (isGate ? ' (default 0")' : '') + '</label>' +
+        '<div class="iunit"><input class="inp" type="number" id="' + id + '_base" value="' + w.baseIn + '" min="0" step="0.5"><span class="ul">in</span></div>' +
+      '</div>' +
+      '<div class="cbg">' +
+        mkCb(id+'_sp','Single Side Plaster',w.sp) +
+        mkCb(id+'_bp','Both Side Plaster',w.bp) +
+        mkCb(id+'_st','Single Side Tile',w.st) +
+        mkCb(id+'_bt','Both Side Tile',w.bt) +
+      '</div>' +
+      (isGate ? '<div class="gate-note">Bottom = permanent gate side. Default 9&quot; — set to 0&quot; for a fully open front, or any value.</div>' : '');
+    cont.appendChild(div);
+
+    document.getElementById(id + '_base').addEventListener('input', e => {
+      S.walls[side].baseIn = parseFloat(e.target.value) || 0; updateApp();
+    });
+    bindCbs(id, (k, v) => {
+      const bw = S.walls[side];
+      if (k==='sp'){ bw.sp=v; if(v) bw.bp=false; }
+      if (k==='bp'){ bw.bp=v; if(v) bw.sp=false; }
+      if (k==='st'){ bw.st=v; if(v) bw.bt=false; }
+      if (k==='bt'){ bw.bt=v; if(v) bw.st=false; }
+      renderBWalls(); updateApp();
+    });
+  }
+}
+
+// ── Partition manager ─────────────────────────────────────────
+function addPart(type) {
+  const cnt = type === 'v' ? ++_vC : ++_hC;
+  const entry = {
+    uid: Date.now() + Math.random(),
+    label: type === 'v' ? 'V' + cnt : 'H' + cnt,
+    baseIn: 4.5,
+    sp:false, bp:false, st:false, bt:false,
+    cust: false, dist: 0, dunit: 'Feet',
+  };
+  (type === 'v' ? S.verticals : S.horizontals).push(entry);
+  renderParts(type);
+  updateApp();
+}
+
+function removePart(type, uid) {
+  if (type === 'v') S.verticals   = S.verticals.filter(p => p.uid !== uid);
+  else              S.horizontals = S.horizontals.filter(p => p.uid !== uid);
+  renderParts(type);
+  updateApp();
+}
+
+function renderParts(type) {
+  const arr    = type === 'v' ? S.verticals   : S.horizontals;
+  const contId = type === 'v' ? 'vParts'      : 'hParts';
+  const cont   = document.getElementById(contId);
+  cont.innerHTML = '';
+
+  if (!arr.length) {
+    cont.innerHTML = '<div class="empty-state">No ' + (type==='v'?'vertical':'horizontal') + ' partitions added</div>';
+    return;
+  }
+
+  arr.forEach((p, idx) => {
+    const pfx = 'p_' + type + '_' + p.uid.toString().replace('.','_');
+    const prevLabel = idx === 0
+      ? (type === 'v' ? 'Left inner face' : 'Top inner face')
+      : arr[idx - 1].label + ' trailing face';
+
+    const div = document.createElement('div');
+    div.className = 'part-row';
+    div.innerHTML =
+      '<div class="prh">' +
+        '<span class="pid" id="' + pfx + '_lbl" contenteditable="true">' + p.label + '</span>' +
+        '<span style="font-size:10px;color:var(--text3);flex:1;margin-left:6px">' +
+          (type==='v'?'\u21D5 cuts width':'\u21D4 cuts depth') + ' \u00B7 wall #' + (idx+1) +
+        '</span>' +
+        '<button class="btn-rm">\u2715 Remove</button>' +
+      '</div>' +
+      '<div><label class="lbl">Base Thickness</label>' +
+        '<div class="iunit"><input class="inp" type="number" id="' + pfx + '_base" value="' + p.baseIn + '" min="0.5" step="0.5"><span class="ul">in</span></div>' +
+      '</div>' +
+      '<div class="cbg">' +
+        mkCb(pfx+'_sp','Single Side Plaster',p.sp) +
+        mkCb(pfx+'_bp','Both Side Plaster',p.bp) +
+        mkCb(pfx+'_st','Single Side Tile',p.st) +
+        mkCb(pfx+'_bt','Both Side Tile',p.bt) +
+      '</div>' +
+      '<div class="cbg mt8"><label class="cbp"><input type="checkbox" id="' + pfx + '_cust" ' + (p.cust?'checked':'') + '> Custom Position</label></div>' +
+      '<div class="cust-panel" id="' + pfx + '_panel" style="display:' + (p.cust?'block':'none') + '">' +
+        '<label class="lbl" style="color:var(--blue)">Clear distance from: <strong>' + prevLabel + '</strong></label>' +
+        '<div class="g2 mt4">' +
+          '<div><label class="lbl">Clear Distance</label>' +
+            '<input class="inp" type="number" id="' + pfx + '_dist" value="' + p.dist + '" min="0" step="0.5"></div>' +
+          '<div><label class="lbl">Unit</label>' +
+            '<select class="inp" id="' + pfx + '_dunit">' +
+              '<option value="Feet"' + (p.dunit==='Feet'?' selected':'') + '>Feet</option>' +
+              '<option value="Inches"' + (p.dunit==='Inches'?' selected':'') + '>Inches</option>' +
+            '</select></div>' +
+        '</div>' +
+        '<div class="info-note" style="margin-top:6px">Wall leading edge placed exactly ' + p.dist + ' ' + p.dunit + ' of clear air after <em>' + prevLabel + '</em>.</div>' +
+      '</div>';
+    cont.appendChild(div);
+
+    div.querySelector('#' + pfx + '_lbl').addEventListener('blur', e => {
+      p.label = e.target.textContent.trim() || p.label;
+      renderParts(type); updateApp();
+    });
+    div.querySelector('.btn-rm').addEventListener('click', () => removePart(type, p.uid));
+    document.getElementById(pfx + '_base').addEventListener('input', e => { p.baseIn = parseFloat(e.target.value) || 0; updateApp(); });
+    bindCbs(pfx, (k, v) => {
+      if (k==='sp'){ p.sp=v; if(v) p.bp=false; }
+      if (k==='bp'){ p.bp=v; if(v) p.sp=false; }
+      if (k==='st'){ p.st=v; if(v) p.bt=false; }
+      if (k==='bt'){ p.bt=v; if(v) p.st=false; }
+      updateApp(); renderParts(type);
+    });
+    document.getElementById(pfx + '_cust').addEventListener('change', e => {
+      p.cust = e.target.checked;
+      document.getElementById(pfx + '_panel').style.display = p.cust ? 'block' : 'none';
+      updateApp();
+    });
+    document.getElementById(pfx + '_dist').addEventListener('input',   e => { p.dist  = parseFloat(e.target.value) || 0; updateApp(); });
+    document.getElementById(pfx + '_dunit').addEventListener('change', e => { p.dunit = e.target.value; updateApp(); });
+  });
+}
+
+// ── Checkbox helpers ───────────────────────────────────────────
+function mkCb(id, label, checked) {
+  return '<label class="cbp"><input type="checkbox" id="' + id + '"' + (checked?' checked':'') + '> ' + label + '</label>';
+}
+function bindCbs(prefix, cb) {
+  const map = {sp:'_sp',bp:'_bp',st:'_st',bt:'_bt'};
+  for (const [k, s] of Object.entries(map)) {
+    const el = document.getElementById(prefix + s);
+    if (el) el.addEventListener('change', e => cb(k, e.target.checked));
+  }
+}
+
+
+// ── Calculation Breakdown Modal ────────────────────────────────
+function openModal() {
+  const C   = window._C || calcAll();
+  const lbl = DLBL[S.facing];
+  let h = '';
+
+  // 1. Plot gross
+  h += '<div class="cs"><div class="cs-t">1 &middot; Plot (Gross)</div>' +
+    '<div class="cs-l"><span class="k">Plot Width (horizontal)</span><span class="v">' + S.plotW + ' ft</span></div>' +
+    '<div class="cs-l"><span class="k">Plot Depth (vertical)</span><span class="v">' + S.plotD + ' ft</span></div>' +
+    '<div class="cs-l"><span class="k">Gross Area = ' + S.plotW + ' \u00D7 ' + S.plotD + '</span><span class="v">' + dp(C.plotArea,4) + ' ft\u00B2</span></div>' +
+    '<div class="cs-l"><span class="k">Facing Direction</span><span class="v" style="color:var(--blue)">' + S.facing + ' &mdash; Bottom = ' + lbl.Bottom + '</span></div>' +
+    '</div>';
+
+  // 2. Boundary wall deductions
+  h += '<div class="cs"><div class="cs-t">2 &middot; Boundary Wall Deductions (all 4 sides)</div>';
+  for (const side of ['Top','Bottom','Left','Right']) {
+    const bw = S.walls[side];
+    const pm = bw.bp?2:bw.sp?1:0, tm = bw.bt?2:bw.st?1:0;
+    const eff = effInches(bw);
+    const axis = (side==='Left'||side==='Right') ? 'Width' : 'Depth';
+    const gTag = side === 'Bottom' ? ' \u2756 GATE' : '';
+    h += '<div class="cs-l"><span class="k">' + side + gTag + ' [' + axis + ']: ' + bw.baseIn + '" base + ' +
+      dp(S.plasterIn*pm,4) + '" plaster + ' + dp(S.tileIn*tm,4) + '" tile</span>' +
+      '<span class="v r">= ' + dp(eff,4) + '" (' + fmtFtIn(C.bw[side].effFt) + ')</span></div>';
+  }
+  h += '<div class="cs-l"><span class="k">Total Width deduction (Left + Right)</span><span class="v r">' + fmtFtIn(C.bw.Left.effFt + C.bw.Right.effFt) + '</span></div>' +
+    '<div class="cs-l"><span class="k">Total Depth deduction (Top + Bottom)</span><span class="v r">' + fmtFtIn(C.bw.Top.effFt + C.bw.Bottom.effFt) + '</span></div>' +
+    '</div>';
+
+  // 3. Internal dimensions
+  h += '<div class="cs"><div class="cs-t">3 &middot; Internal Clear Dimensions</div>' +
+    '<div class="cs-l"><span class="k">Internal Width = ' + S.plotW + ' ft \u2212 ' + fmtFtIn(C.bw.Left.effFt + C.bw.Right.effFt) + '</span><span class="v g">' + fmtFtIn(C.intW) + ' = ' + dp(C.intW,6) + ' ft</span></div>' +
+    '<div class="cs-l"><span class="k">Internal Depth = ' + S.plotD + ' ft \u2212 ' + fmtFtIn(C.bw.Top.effFt + C.bw.Bottom.effFt) + '</span><span class="v g">' + fmtFtIn(C.intD) + ' = ' + dp(C.intD,6) + ' ft</span></div>' +
+    '</div>';
+
+  // 4. Partition walls
+  if (S.verticals.length || S.horizontals.length) {
+    h += '<div class="cs"><div class="cs-t">4 &middot; Partition Walls (chain positions)</div>';
+    if (S.verticals.length) {
+      h += '<div class="cs-l" style="font-size:9px;color:var(--text3)"><span class="k">&mdash; VERTICAL (left &rarr; right chain) &mdash;</span><span></span></div>';
+      S.verticals.forEach((p, idx) => {
+        const eff = effInches(p);
+        const resolved = C.vResolved.find(w => w.label === p.label);
+        const posStr   = resolved ? fmtFtIn(resolved.pos) : '?';
+        const prevLbl  = idx === 0 ? 'Left inner face' : S.verticals[idx-1].label + ' trailing face';
+        const posNote  = p.cust ? 'clear ' + p.dist + ' ' + p.dunit + ' from ' + prevLbl : 'auto equal spacing';
+        h += '<div class="cs-l"><span class="k">' + p.label + ': ' + p.baseIn + '" base = ' + dp(eff,4) + '" total [' + posNote + ']</span><span class="v r">pos: ' + posStr + '</span></div>';
+      });
+    }
+    if (S.horizontals.length) {
+      h += '<div class="cs-l" style="font-size:9px;color:var(--text3)"><span class="k">&mdash; HORIZONTAL (top &rarr; bottom chain) &mdash;</span><span></span></div>';
+      S.horizontals.forEach((p, idx) => {
+        const eff = effInches(p);
+        const resolved = C.hResolved.find(w => w.label === p.label);
+        const posStr   = resolved ? fmtFtIn(resolved.pos) : '?';
+        const prevLbl  = idx === 0 ? 'Top inner face' : S.horizontals[idx-1].label + ' trailing face';
+        const posNote  = p.cust ? 'clear ' + p.dist + ' ' + p.dunit + ' from ' + prevLbl : 'auto equal spacing';
+        h += '<div class="cs-l"><span class="k">' + p.label + ': ' + p.baseIn + '" base = ' + dp(eff,4) + '" total [' + posNote + ']</span><span class="v r">pos: ' + posStr + '</span></div>';
+      });
+    }
+    h += '</div>';
+  }
+
+  // 5. Room blocks
+  h += '<div class="cs"><div class="cs-t">5 &middot; Room Blocks</div>';
+  for (const rm of C.rooms) {
+    h += '<div class="cs-l"><span class="k">Block ' + rm.label + ': clear ' + fmtFtIn(rm.openW) + ' \u00D7 ' + fmtFtIn(rm.openD) + '</span><span class="v g">' + dp(rm.openArea,4) + ' ft\u00B2</span></div>';
+  }
+  h += '<div class="cs-l" style="margin-top:6px;padding-top:8px;border-top:1px solid var(--border2)">' +
+    '<span class="k" style="font-size:12px;font-weight:600">TOTAL CLEAR AREA</span>' +
+    '<span class="v g" style="font-size:13px">' + dp(C.totalOpen,4) + ' ft\u00B2</span></div>' +
+    '<div class="cs-l"><span class="k">Gross Plot Area</span><span class="v">' + dp(C.plotArea,4) + ' ft\u00B2</span></div>' +
+    '<div class="cs-l"><span class="k">Area Lost to Walls</span><span class="v r">' + dp(C.wallLost,4) + ' ft\u00B2 (' + dp(C.wallLost/C.plotArea*100,2) + '%)</span></div>' +
+    '</div>';
+
+  document.getElementById('bContent').innerHTML = h;
+  document.getElementById('bModal').classList.add('open');
+}
+function closeModal() { document.getElementById('bModal').classList.remove('open'); }
+document.getElementById('bModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+
+// ── Reset ──────────────────────────────────────────────────────
+function resetApp() {
+  S = {
+    plasterIn: 0.5, tileIn: 0.75, plotW: 30, plotD: 50, facing: 'South',
+    walls: {
+      Top:    { baseIn: 9,  sp:false, bp:false, st:false, bt:false },
+      Bottom: { baseIn: 9,  sp:false, bp:false, st:false, bt:false },
+      Left:   { baseIn: 9,  sp:false, bp:false, st:false, bt:false },
+      Right:  { baseIn: 9,  sp:false, bp:false, st:false, bt:false },
+    },
+    verticals: [], horizontals: [],
+  };
+  _vC = 0; _hC = 0; zoomScale = 1.0;
+  document.getElementById('zoomLbl').textContent  = '100%';
+  document.getElementById('plasterT').value       = '0.5';
+  document.getElementById('tileT').value          = '0.75';
+  document.getElementById('plotW').value          = '30';
+  document.getElementById('plotD').value          = '50';
+  document.getElementById('facingDir').value      = 'South';
+  renderBWalls(); renderParts('v'); renderParts('h'); updateApp();
+}
+
+// ── Global listeners ───────────────────────────────────────────
+document.getElementById('plasterT').addEventListener('input',  e => { S.plasterIn = parseFloat(e.target.value) || 0; updateApp(); });
+document.getElementById('tileT').addEventListener('input',    e => { S.tileIn    = parseFloat(e.target.value) || 0; updateApp(); });
+document.getElementById('plotW').addEventListener('input',    e => { S.plotW     = parseFloat(e.target.value) || 0; updateApp(); });
+document.getElementById('plotD').addEventListener('input',    e => { S.plotD     = parseFloat(e.target.value) || 0; updateApp(); });
+document.getElementById('facingDir').addEventListener('change', e => { S.facing = e.target.value; renderBWalls(); updateApp(); });
+
+let _rzT;
+window.addEventListener('resize', () => { clearTimeout(_rzT); _rzT = setTimeout(updateApp, 80); });
+
+function init() {
+  renderBWalls();
+  renderParts('v');
+  renderParts('h');
+  // Defer the first draw until after the browser has completed its initial layout pass.
+  // This guarantees getBoundingClientRect() returns the true post-grid-layout width
+  // of the canvas container, not a zero or stale pre-layout value.
+  requestAnimationFrame(() => updateApp());
+}
+init();
+</script>
+</body>
+</html>
